@@ -7,7 +7,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/tools/css/tools-recipes-style.css">
     <style>
-      .filings-page { max-width: 1000px; margin: 0 auto; }
+      .filings-page { max-width: 1140px; margin: 0 auto; }
+      .filings-layout { display: flex; align-items: flex-start; gap: var(--spacing-xl); }
+      .filings-main { flex: 1; min-width: 0; }
+      .filings-sidebar { width: 300px; flex-shrink: 0; position: sticky; top: var(--spacing-lg); }
+      @media (max-width: 900px) {
+        .filings-layout { flex-direction: column; }
+        .filings-sidebar { width: 100%; position: static; order: -1; }
+      }
       .filings-table-wrap { overflow-x: auto; }
       table.filings-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
       table.filings-table th,
@@ -19,6 +26,8 @@
       .filings-controls-row { display: flex; gap: var(--spacing-md); flex-wrap: wrap; }
       .filings-controls-row .control-group { flex: 1; min-width: 220px; }
       .back-link-row { margin-bottom: var(--spacing-lg); }
+      .digest-box h3 { margin-bottom: var(--spacing-sm); font-size: 1.1em; }
+      .digest-box p { margin: 0; }
     </style>
 </head>
 <body class="">
@@ -52,58 +61,65 @@
                 <p class="tool-subtitle">Unfair labor practice charges &amp; representation petitions, tracked automatically from the NLRB's public filings report.</p>
             </div>
 
-            <p class="back-link-row">
-                <a class="btn btn-outline" href="https://www.nlrb.gov/reports/graphs-data/recent-filings" target="_blank" rel="noopener">&larr; View live on NLRB.gov</a>
-            </p>
-
-            <div class="info-box" id="digestBox">
-                <p id="digestText">Loading this week's digest&hellip;</p>
-            </div>
-
-            <div class="info-box">
-                <p id="metaText">Loading filings data&hellip;</p>
-            </div>
-
-            <div class="tool-controls">
-                <div class="filings-controls-row">
-                    <div class="control-group">
-                        <label class="control-label" for="searchInput">Search by employer, case number, location, or region</label>
-                        <input type="text" id="searchInput" class="control-input" placeholder="e.g. Ford Motor, 14-CA-391624, Chicago&hellip;" autocomplete="off">
-                    </div>
-                    <div class="control-group">
-                        <label class="control-label" for="caseTypeFilter">Case type</label>
-                        <select id="caseTypeFilter" class="control-input">
-                            <option value="">All types</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="control-group" style="margin-bottom: 0;">
-                    <p class="text-muted" style="margin: 0; font-size: 0.9em;">
-                        Not finding an older or unlisted case?
-                        <a href="https://www.nlrb.gov/search/case" target="_blank" rel="noopener">Search NLRB's full case database &rarr;</a>
-                        <button type="button" id="copySearchBtn" class="result-copy-btn" style="display:none;">Copy search term</button>
+            <div class="filings-layout">
+                <div class="filings-main">
+                    <p class="back-link-row">
+                        <a class="btn btn-outline" href="https://www.nlrb.gov/reports/graphs-data/recent-filings" target="_blank" rel="noopener">&larr; View live on NLRB.gov</a>
                     </p>
-                </div>
-            </div>
 
-            <div class="tool-results">
-                <p id="resultsSummary" class="text-muted"></p>
-                <div class="filings-table-wrap">
-                    <table class="filings-table" id="filingsTable">
-                        <thead>
-                            <tr>
-                                <th>Employer</th>
-                                <th>Case #</th>
-                                <th>Date Filed</th>
-                                <th>Type</th>
-                                <th>Status</th>
-                                <th>Location</th>
-                                <th>Region</th>
-                            </tr>
-                        </thead>
-                        <tbody id="filingsTbody"></tbody>
-                    </table>
+                    <div class="info-box">
+                        <p id="metaText">Loading filings data&hellip;</p>
+                    </div>
+
+                    <div class="tool-controls">
+                        <div class="filings-controls-row">
+                            <div class="control-group">
+                                <label class="control-label" for="searchInput">Search by employer, case number, location, or region</label>
+                                <input type="text" id="searchInput" class="control-input" placeholder="e.g. Ford Motor, 14-CA-391624, Chicago&hellip;" autocomplete="off">
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label" for="caseTypeFilter">Case type</label>
+                                <select id="caseTypeFilter" class="control-input">
+                                    <option value="">All types</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="control-group" style="margin-bottom: 0;">
+                            <p class="text-muted" style="margin: 0; font-size: 0.9em;">
+                                Not finding an older or unlisted case?
+                                <a href="https://www.nlrb.gov/search/case" target="_blank" rel="noopener">Search NLRB's full case database &rarr;</a>
+                                <button type="button" id="copySearchBtn" class="result-copy-btn" style="display:none;">Copy search term</button>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="tool-results">
+                        <p id="resultsSummary" class="text-muted"></p>
+                        <div class="filings-table-wrap">
+                            <table class="filings-table" id="filingsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Employer</th>
+                                        <th>Case #</th>
+                                        <th>Date Filed</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Location</th>
+                                        <th>Region</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="filingsTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
+
+                <aside class="filings-sidebar">
+                    <div class="info-box digest-box" id="digestBox">
+                        <h3>This week's digest</h3>
+                        <p id="digestText">Loading&hellip;</p>
+                    </div>
+                </aside>
             </div>
         </div>
     </div>
