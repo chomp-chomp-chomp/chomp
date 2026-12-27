@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLRB Filings - Chomp Chomp</title>
+    <meta name="description" content="Recent unfair labor practice charges and representation petitions filed with the NLRB, tracked automatically and searchable.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/tools/css/tools-recipes-style.css">
+    <style>
+      .filings-page { max-width: 1000px; margin: 0 auto; }
+      .filings-table-wrap { overflow-x: auto; }
+      table.filings-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+      table.filings-table th,
+      table.filings-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+      table.filings-table td:first-child,
+      table.filings-table th:first-child { white-space: normal; min-width: 180px; }
+      table.filings-table thead th { color: var(--color-text-muted); font-weight: 500; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; }
+      table.filings-table tbody tr:hover { background-color: var(--color-sidebar-bg); }
+      .filings-controls-row { display: flex; gap: var(--spacing-md); flex-wrap: wrap; }
+      .filings-controls-row .control-group { flex: 1; min-width: 220px; }
+      .back-link-row { margin-bottom: var(--spacing-lg); }
+    </style>
+</head>
+<body class="">
+    <header class="site-header">
+        <nav class="site-nav">
+            <div class="header-left">
+                <a href="https://chompchomp.cc" class="site-logo">
+                    <div class="site-logo-icon">
+                        <img src="https://res.cloudinary.com/dlqfyv1qj/image/upload/v1766535183/IMG_3432_w3bid3.png" alt="Chomp Chomp" class="logo-default">
+                        <img src="https://res.cloudinary.com/dlqfyv1qj/image/upload/v1766535197/IMG_3433_rqvbzu.jpg" alt="Chomp Chomp" class="logo-hover">
+                    </div>
+                </a>
+            </div>
+
+            <div class="header-right">
+                <div class="nav-tools-dropdown">
+                    <button class="menu-toggle" onclick="toggleToolsDropdown()">☰</button>
+                    <button class="tools-dropdown-btn" onclick="toggleToolsDropdown()">Menu ▼</button>
+                    <ul class="tools-dropdown-menu" id="toolsDropdown">
+                        <!-- Navigation menu loaded dynamically by navigation.js -->
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="page-container">
+        <div class="filings-page">
+            <div class="tool-header">
+                <h1 class="tool-title">NLRB Filings</h1>
+                <p class="tool-subtitle">Unfair labor practice charges &amp; representation petitions, tracked automatically from the NLRB's public filings report.</p>
+            </div>
+
+            <p class="back-link-row">
+                <a class="btn btn-outline" href="https://www.nlrb.gov/reports/graphs-data/recent-filings" target="_blank" rel="noopener">&larr; View live on NLRB.gov</a>
+            </p>
+
+            <div class="info-box">
+                <p><strong>This week's digest:</strong> <a href="https://claude.ai/artifact/DZndfGGPVNT5zXAx2VVWcX" target="_blank" rel="noopener">Read this week's NLRB filings summary &rarr;</a> — public, no sign-in required.</p>
+            </div>
+
+            <div class="info-box">
+                <p id="metaText">Loading filings data&hellip;</p>
+            </div>
+
+            <div class="tool-controls">
+                <div class="filings-controls-row">
+                    <div class="control-group">
+                        <label class="control-label" for="searchInput">Search by employer, case number, location, or region</label>
+                        <input type="text" id="searchInput" class="control-input" placeholder="e.g. Ford Motor, 14-CA-391624, Chicago&hellip;" autocomplete="off">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label" for="caseTypeFilter">Case type</label>
+                        <select id="caseTypeFilter" class="control-input">
+                            <option value="">All types</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="control-group" style="margin-bottom: 0;">
+                    <p class="text-muted" style="margin: 0; font-size: 0.9em;">
+                        Not finding an older or unlisted case?
+                        <a href="https://www.nlrb.gov/search/case" target="_blank" rel="noopener">Search NLRB's full case database &rarr;</a>
+                        <button type="button" id="copySearchBtn" class="result-copy-btn" style="display:none;">Copy search term</button>
+                    </p>
+                </div>
+            </div>
+
+            <div class="tool-results">
+                <p id="resultsSummary" class="text-muted"></p>
+                <div class="filings-table-wrap">
+                    <table class="filings-table" id="filingsTable">
+                        <thead>
+                            <tr>
+                                <th>Employer</th>
+                                <th>Case #</th>
+                                <th>Date Filed</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Location</th>
+                                <th>Region</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filingsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-links">
+                <a href="mailto:hey@chompchomp.cc">hey@chompchomp.cc</a>
+                <a href="https://www.chomp.ltd">chomp chomp: cookies, etc.</a>
+                <a href="https://chompchomp.cc">chomp chomp: recipes &amp; rituals</a>
+            </div>
+            <p style="margin-top: 15px;">© 2026 Chomp Chomp</p>
+        </div>
+    </footer>
+
+    <!-- Dynamic Navigation System -->
+    <script src="/navigation.js"></script>
+    <script src="/filings/nlrb/script.js"></script>
+</body></html>
