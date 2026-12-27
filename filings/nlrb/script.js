@@ -4,6 +4,7 @@
   // Served by the chomp-chomp-chomp/monitor repo's GitHub Actions pipeline —
   // see docs/search-index/nlrb.json there for how this is built.
   var INDEX_URL = 'https://raw.githubusercontent.com/chomp-chomp-chomp/monitor/main/docs/search-index/nlrb.json';
+  var DIGEST_URL = 'https://raw.githubusercontent.com/chomp-chomp-chomp/monitor/main/docs/digest/nlrb.json';
   var MAX_RESULTS = 100;
   var DEFAULT_SHOWN = 50;
 
@@ -23,6 +24,7 @@
   var searchInput = document.getElementById('searchInput');
   var caseTypeFilter = document.getElementById('caseTypeFilter');
   var metaText = document.getElementById('metaText');
+  var digestText = document.getElementById('digestText');
   var resultsSummary = document.getElementById('resultsSummary');
   var tbody = document.getElementById('filingsTbody');
   var copyBtn = document.getElementById('copySearchBtn');
@@ -100,6 +102,39 @@
     }).join('');
   }
 
+  // Short, pluralization-safe phrasing for the digest summary (the fuller
+  // CASE_TYPE_SHORT descriptions above read awkwardly at arbitrary counts).
+  var CASE_TYPE_PLURAL = {
+    CA: 'employer unfair labor practice charges',
+    CB: 'union unfair labor practice charges',
+    RC: 'certification petitions',
+    RD: 'decertification petitions',
+    RM: 'employer election petitions',
+    UD: 'deauthorization petitions',
+    UC: 'unit clarification petitions',
+    AC: 'certification amendment petitions',
+  };
+
+  function renderDigest(data) {
+    var start = formatEastern(data.periodStart, { month: 'short', day: 'numeric' });
+    var end = formatEastern(data.periodEnd, { month: 'short', day: 'numeric', year: 'numeric' });
+    var total = data.totalCount || 0;
+
+    var breakdown = Object.keys(data.byCaseType || {})
+      .sort(function (a, b) { return data.byCaseType[b] - data.byCaseType[a]; })
+      .map(function (t) {
+        var label = CASE_TYPE_PLURAL[t];
+        var text = data.byCaseType[t].toLocaleString() + ' ' + (label || t) + (label ? ' (' + t + ')' : '');
+        return escapeHtml(text);
+      });
+
+    var html = '<strong>This week (' + escapeHtml(start) + '\u2013' + escapeHtml(end) + '):</strong> ' +
+      total.toLocaleString() + ' new filing' + (total === 1 ? '' : 's');
+    html += breakdown.length ? ' — ' + breakdown.join(', ') + '.' : '.';
+
+    digestText.innerHTML = html;
+  }
+
   var debounceTimer;
   function scheduleRender() {
     clearTimeout(debounceTimer);
@@ -120,6 +155,17 @@
       // Clipboard API unavailable/blocked — user can still select the text manually.
     });
   });
+
+  fetch(DIGEST_URL)
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(renderDigest)
+    .catch(function (err) {
+      digestText.textContent = 'This week\u2019s digest is temporarily unavailable.';
+      console.error('NLRB digest fetch failed:', err);
+    });
 
   fetch(INDEX_URL)
     .then(function (res) {
