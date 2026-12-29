@@ -7,6 +7,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/tools/css/tools-recipes-style.css">
     <style>
+      .editions-logo-link { display: inline-flex; }
+      .editions-icon { height: 36px; width: auto; display: block; }
+      .editions-icon.banner-dark { display: none; }
+      @media (prefers-color-scheme: dark) {
+        .editions-icon.banner-light { display: none; }
+        .editions-icon.banner-dark { display: block; }
+      }
       .filings-page { max-width: 1140px; margin: 0 auto; }
       .filings-layout { display: flex; align-items: flex-start; gap: var(--spacing-xl); }
       .filings-main { flex: 1; min-width: 0; }
@@ -50,24 +57,12 @@
 </head>
 <body class="">
     <header class="site-header">
-        <nav class="site-nav">
-            <div class="header-left">
-                <a href="https://chompchomp.cc" class="site-logo">
-                    <div class="site-logo-icon">
-                        <img src="https://res.cloudinary.com/dlqfyv1qj/image/upload/v1766535183/IMG_3432_w3bid3.png" alt="Chomp Chomp" class="logo-default">
-                        <img src="https://res.cloudinary.com/dlqfyv1qj/image/upload/v1766535197/IMG_3433_rqvbzu.jpg" alt="Chomp Chomp" class="logo-hover">
-                    </div>
-                </a>
-            </div>
-
+        <nav class="site-nav" style="justify-content: flex-end;">
             <div class="header-right">
-                <div class="nav-tools-dropdown">
-                    <button class="menu-toggle" onclick="toggleToolsDropdown()">☰</button>
-                    <button class="tools-dropdown-btn" onclick="toggleToolsDropdown()">Menu ▼</button>
-                    <ul class="tools-dropdown-menu" id="toolsDropdown">
-                        <!-- Navigation menu loaded dynamically by navigation.js -->
-                    </ul>
-                </div>
+                <a href="https://chom.ps/editions" class="editions-logo-link">
+                    <img src="https://ik.imagekit.io/chompchomp/editions-icon-light.PNG" alt="Chomp Chomp Editions" class="editions-icon banner-light">
+                    <img src="https://ik.imagekit.io/chompchomp/editions-icon-dark.png" alt="Chomp Chomp Editions" class="editions-icon banner-dark">
+                </a>
             </div>
         </nav>
     </header>
@@ -215,7 +210,5 @@
         </div>
     </footer>
 
-    <!-- Dynamic Navigation System -->
-    <script src="/navigation.js"></script>
     <script src="/filings/nlrb/script.js"></script>
 </body></html>
