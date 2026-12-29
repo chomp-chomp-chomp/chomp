@@ -23,11 +23,18 @@
       table.filings-table th:first-child { white-space: normal; min-width: 180px; }
       table.filings-table thead th { color: var(--color-text-muted); font-weight: 500; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; }
       table.filings-table tbody tr:hover { background-color: var(--color-sidebar-bg); }
-      .filings-controls-row { display: flex; gap: var(--spacing-md); flex-wrap: wrap; }
-      .filings-controls-row .control-group { flex: 1; min-width: 220px; }
+      .filings-controls-row { display: flex; gap: var(--spacing-md); flex-wrap: wrap; margin-bottom: var(--spacing-md); }
+      .filings-controls-row .control-group { flex: 1; min-width: 160px; }
       .back-link-row { margin-bottom: var(--spacing-lg); }
       .digest-box h3 { margin-bottom: var(--spacing-sm); font-size: 1.1em; }
       .digest-box p { margin: 0; }
+      th.sortable { cursor: pointer; user-select: none; }
+      th.sortable:hover { color: var(--color-text); }
+      th.sortable .sort-arrow { display: inline-block; width: 1em; opacity: 0.5; }
+      th.col-status { white-space: normal; min-width: 110px; }
+      .results-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); }
+      .pagination-row { display: flex; align-items: center; justify-content: center; gap: var(--spacing-md); margin-top: var(--spacing-md); }
+      .pagination-row button:disabled { opacity: 0.4; cursor: default; }
     </style>
 </head>
 <body class="">
@@ -74,13 +81,35 @@
                     <div class="tool-controls">
                         <div class="filings-controls-row">
                             <div class="control-group">
-                                <label class="control-label" for="searchInput">Search by employer, case number, location, or region</label>
+                                <label class="control-label" for="searchInput">Search by case name, case number, location, or region</label>
                                 <input type="text" id="searchInput" class="control-input" placeholder="e.g. Ford Motor, 14-CA-391624, Chicago&hellip;" autocomplete="off">
                             </div>
                             <div class="control-group">
                                 <label class="control-label" for="caseTypeFilter">Case type</label>
                                 <select id="caseTypeFilter" class="control-input">
                                     <option value="">All types</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="filings-controls-row">
+                            <div class="control-group">
+                                <label class="control-label" for="dateFromFilter">Filed from</label>
+                                <input type="date" id="dateFromFilter" class="control-input">
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label" for="dateToFilter">Filed to</label>
+                                <input type="date" id="dateToFilter" class="control-input">
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label" for="regionFilter">Region</label>
+                                <select id="regionFilter" class="control-input">
+                                    <option value="">All regions</option>
+                                </select>
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label" for="stateFilter">State</label>
+                                <select id="stateFilter" class="control-input">
+                                    <option value="">All states</option>
                                 </select>
                             </div>
                         </div>
@@ -94,29 +123,38 @@
                     </div>
 
                     <div class="tool-results">
-                        <p id="resultsSummary" class="text-muted"></p>
+                        <div class="results-toolbar">
+                            <p id="resultsSummary" class="text-muted" style="margin: 0;"></p>
+                            <button type="button" id="exportCsvBtn" class="btn btn-outline">Export CSV &darr;</button>
+                        </div>
                         <div class="filings-table-wrap">
                             <table class="filings-table" id="filingsTable">
                                 <thead>
                                     <tr>
-                                        <th>Employer</th>
+                                        <th>Case Name</th>
                                         <th>Case #</th>
-                                        <th>Date Filed</th>
+                                        <th class="sortable" data-sort-key="dateFiled">Date Filed <span class="sort-arrow"></span></th>
                                         <th>Type</th>
-                                        <th>Status</th>
+                                        <th class="col-status">Status when captured</th>
                                         <th>Location</th>
                                         <th>Region</th>
+                                        <th class="sortable" data-sort-key="archivedAt">Date Picked Up <span class="sort-arrow"></span></th>
                                     </tr>
                                 </thead>
                                 <tbody id="filingsTbody"></tbody>
                             </table>
+                        </div>
+                        <div class="pagination-row">
+                            <button type="button" id="prevPageBtn" class="btn btn-outline">&larr; Prev</button>
+                            <span id="pageIndicator" class="text-muted"></span>
+                            <button type="button" id="nextPageBtn" class="btn btn-outline">Next &rarr;</button>
                         </div>
                     </div>
                 </div>
 
                 <aside class="filings-sidebar">
                     <div class="info-box digest-box" id="digestBox">
-                        <h3>This week's digest</h3>
+                        <h3>Picked up in the last 7 days</h3>
                         <p id="digestText">Loading&hellip;</p>
                     </div>
 
