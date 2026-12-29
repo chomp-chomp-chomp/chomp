@@ -5,6 +5,7 @@
   // see docs/search-index/nlrb.json there for how this is built.
   var INDEX_URL = 'https://raw.githubusercontent.com/chomp-chomp-chomp/monitor/main/docs/search-index/nlrb.json';
   var DIGEST_URL = 'https://raw.githubusercontent.com/chomp-chomp-chomp/monitor/main/docs/digest/nlrb.json';
+  var SIGNUP_URL = 'https://nlrb-signup.logjam.workers.dev/request';
   var PAGE_SIZE = 100;
 
   // Only well-established NLRB case-type codes; left out if we're not
@@ -35,6 +36,14 @@
   var prevPageBtn = document.getElementById('prevPageBtn');
   var nextPageBtn = document.getElementById('nextPageBtn');
   var pageIndicator = document.getElementById('pageIndicator');
+  var openSignupBtn = document.getElementById('openSignupBtn');
+  var closeSignupBtn = document.getElementById('closeSignupBtn');
+  var signupOverlay = document.getElementById('signupOverlay');
+  var signupForm = document.getElementById('signupForm');
+  var signupName = document.getElementById('signupName');
+  var signupEmail = document.getElementById('signupEmail');
+  var signupStatus = document.getElementById('signupStatus');
+  var signupSubmitBtn = document.getElementById('signupSubmitBtn');
   var sortableHeaders = document.querySelectorAll('th.sortable');
 
   var allRecords = [];
@@ -284,6 +293,49 @@
     }).catch(function () {
       // Clipboard API unavailable/blocked — user can still select the text manually.
     });
+  });
+
+  function openSignup() {
+    signupOverlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    signupName.focus();
+  }
+
+  function closeSignup() {
+    signupOverlay.hidden = true;
+    document.body.style.overflow = '';
+    openSignupBtn.focus();
+  }
+
+  openSignupBtn.addEventListener('click', openSignup);
+  closeSignupBtn.addEventListener('click', closeSignup);
+  signupOverlay.addEventListener('click', function (e) {
+    if (e.target === signupOverlay) closeSignup();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !signupOverlay.hidden) closeSignup();
+  });
+
+  signupForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    signupStatus.textContent = 'Sending\u2026';
+    signupSubmitBtn.disabled = true;
+    fetch(SIGNUP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: signupName.value.trim(), email: signupEmail.value.trim() }),
+    })
+      .then(function (res) {
+        if (!res.ok) return res.json().then(function (body) { throw new Error((body && body.error) || ('HTTP ' + res.status)); });
+        signupStatus.textContent = 'Request sent \u2014 we\u2019ll be in touch.';
+        signupForm.reset();
+        signupSubmitBtn.disabled = false;
+        setTimeout(closeSignup, 1800);
+      })
+      .catch(function (err) {
+        signupStatus.textContent = 'Something went wrong: ' + err.message + '. Please try again.';
+        signupSubmitBtn.disabled = false;
+      });
   });
 
   fetch(DIGEST_URL)

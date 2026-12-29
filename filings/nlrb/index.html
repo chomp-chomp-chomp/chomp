@@ -35,6 +35,17 @@
       .results-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); }
       .pagination-row { display: flex; align-items: center; justify-content: center; gap: var(--spacing-md); margin-top: var(--spacing-md); }
       .pagination-row button:disabled { opacity: 0.4; cursor: default; }
+
+      .signup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: var(--spacing-md); }
+      .signup-overlay[hidden] { display: none; }
+      .signup-modal { position: relative; background: var(--color-bg); border-radius: 12px; padding: var(--spacing-lg); width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+      .signup-modal h2 { margin: 0 0 var(--spacing-xs); font-size: 1.2em; }
+      .signup-modal .control-group { margin-bottom: var(--spacing-sm); }
+      .signup-close { position: absolute; top: var(--spacing-sm); right: var(--spacing-sm); background: none; border: none; font-size: 1.5em; line-height: 1; cursor: pointer; color: var(--color-text-muted); padding: 4px 8px; }
+      @media (max-width: 480px) {
+        .signup-overlay { padding: 0; align-items: stretch; }
+        .signup-modal { max-width: none; width: 100%; max-height: 100vh; height: 100%; border-radius: 0; overflow-y: auto; }
+      }
     </style>
 </head>
 <body class="">
@@ -163,13 +174,33 @@
                         <p style="margin: 0 0 12px; font-size: 0.9em; color: var(--color-text-muted);">
                             Requests are approved manually — no account or sign-up needed.
                         </p>
-                        <a class="btn btn-outline" href="mailto:filings@chom.ps?subject=NLRB%20Filing%20Alerts%20request&amp;body=Name%3A%0AEmail%3A%0A">Request filing alerts &rarr;</a>
+                        <button type="button" id="openSignupBtn" class="btn btn-outline">Request filing alerts &rarr;</button>
                         <p style="margin: 12px 0 0; font-size: 0.85em; color: var(--color-text-muted);">
                             Checked every 4 hours. Emailed only when there's something new, with links to the case pages and this dashboard. Unsubscribe anytime.
                         </p>
                     </div>
                 </aside>
             </div>
+        </div>
+    </div>
+
+    <div id="signupOverlay" class="signup-overlay" hidden>
+        <div class="signup-modal" role="dialog" aria-modal="true" aria-labelledby="signupModalTitle">
+            <button type="button" id="closeSignupBtn" class="signup-close" aria-label="Close">&times;</button>
+            <h2 id="signupModalTitle">Request filing alerts</h2>
+            <p class="text-muted" style="font-size: 0.9em;">Requests are approved manually. We'll only use this to send filing alerts and to reach you about the request itself.</p>
+            <form id="signupForm">
+                <div class="control-group">
+                    <label class="control-label" for="signupName">Name</label>
+                    <input type="text" id="signupName" class="control-input" required maxlength="200" autocomplete="name">
+                </div>
+                <div class="control-group">
+                    <label class="control-label" for="signupEmail">Email</label>
+                    <input type="email" id="signupEmail" class="control-input" required maxlength="320" autocomplete="email">
+                </div>
+                <p id="signupStatus" class="text-muted" role="status" style="min-height: 1.2em;"></p>
+                <button type="submit" id="signupSubmitBtn" class="btn btn-outline">Send request</button>
+            </form>
         </div>
     </div>
 
