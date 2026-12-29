@@ -22,13 +22,13 @@
         .filings-layout { flex-direction: column; }
         .filings-sidebar { width: 100%; position: static; order: -1; }
       }
-      .filings-table-wrap { overflow-x: auto; }
+      .filings-table-wrap { overflow: auto; max-height: 65vh; border: 1px solid var(--color-border); border-radius: 8px; }
       table.filings-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
       table.filings-table th,
       table.filings-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
       table.filings-table td:first-child,
       table.filings-table th:first-child { white-space: normal; min-width: 180px; }
-      table.filings-table thead th { color: var(--color-text-muted); font-weight: 500; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; }
+      table.filings-table thead th { position: sticky; top: 0; background: var(--color-bg); color: var(--color-text-muted); font-weight: 500; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; z-index: 1; }
       table.filings-table tbody tr:hover { background-color: var(--color-sidebar-bg); }
       .filings-controls-row { display: flex; gap: var(--spacing-md); flex-wrap: wrap; margin-bottom: var(--spacing-md); }
       .filings-controls-row .control-group { flex: 1; min-width: 160px; }
