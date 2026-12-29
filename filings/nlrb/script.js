@@ -5,8 +5,7 @@
   // see docs/search-index/nlrb.json there for how this is built.
   var INDEX_URL = 'https://raw.githubusercontent.com/chomp-chomp-chomp/monitor/main/docs/search-index/nlrb.json';
   var DIGEST_URL = 'https://raw.githubusercontent.com/chomp-chomp-chomp/monitor/main/docs/digest/nlrb.json';
-  var MAX_RESULTS = 100;
-  var DEFAULT_SHOWN = 50;
+  var PAGE_SIZE = 100;
 
   // Only well-established NLRB case-type codes; left out if we're not
   // confident of the definition rather than guess and risk being wrong.
@@ -23,13 +22,26 @@
 
   var searchInput = document.getElementById('searchInput');
   var caseTypeFilter = document.getElementById('caseTypeFilter');
+  var dateFromFilter = document.getElementById('dateFromFilter');
+  var dateToFilter = document.getElementById('dateToFilter');
+  var regionFilter = document.getElementById('regionFilter');
+  var stateFilter = document.getElementById('stateFilter');
   var metaText = document.getElementById('metaText');
   var digestText = document.getElementById('digestText');
   var resultsSummary = document.getElementById('resultsSummary');
   var tbody = document.getElementById('filingsTbody');
   var copyBtn = document.getElementById('copySearchBtn');
+  var exportCsvBtn = document.getElementById('exportCsvBtn');
+  var prevPageBtn = document.getElementById('prevPageBtn');
+  var nextPageBtn = document.getElementById('nextPageBtn');
+  var pageIndicator = document.getElementById('pageIndicator');
+  var sortableHeaders = document.querySelectorAll('th.sortable');
 
   var allRecords = [];
+  var currentMatches = [];
+  var currentPage = 1;
+  var sortKey = 'dateFiled';
+  var sortDir = 'desc';
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -48,13 +60,69 @@
     }
   }
 
+  // "MM/DD/YYYY" -> sortable/comparable timestamp. Returns -Infinity for
+  // anything unparseable so it sorts last, not first, in descending order.
+  function parseDateFiled(value) {
+    if (!value) return -Infinity;
+    var parts = value.split('/');
+    if (parts.length !== 3) return -Infinity;
+    var t = new Date(Number(parts[2]), Number(parts[0]) - 1, Number(parts[1])).getTime();
+    return isNaN(t) ? -Infinity : t;
+  }
+
+  function parseArchivedAt(value) {
+    if (!value) return -Infinity;
+    var t = new Date(value).getTime();
+    return isNaN(t) ? -Infinity : t;
+  }
+
+  function stateOf(location) {
+    if (!location) return '';
+    var m = location.match(/,\s*([A-Z]{2})\s*$/);
+    return m ? m[1] : '';
+  }
+
+  function sortValue(r, key) {
+    return key === 'archivedAt' ? parseArchivedAt(r.archivedAt) : parseDateFiled(r.dateFiled);
+  }
+
+  function updateSortArrows() {
+    sortableHeaders.forEach(function (th) {
+      var arrow = th.querySelector('.sort-arrow');
+      if (th.getAttribute('data-sort-key') === sortKey) {
+        arrow.textContent = sortDir === 'desc' ? '\u25bc' : '\u25b2';
+      } else {
+        arrow.textContent = '';
+      }
+    });
+  }
+
   function render() {
     var query = searchInput.value.trim().toLowerCase();
     var typeFilter = caseTypeFilter.value;
+    var region = regionFilter.value;
+    var state = stateFilter.value;
+    var dateFrom = dateFromFilter.value ? new Date(dateFromFilter.value + 'T00:00:00').getTime() : null;
+    var dateTo = dateToFilter.value ? new Date(dateToFilter.value + 'T23:59:59').getTime() : null;
 
     var matches = allRecords;
     if (typeFilter) {
       matches = matches.filter(function (r) { return r.caseType === typeFilter; });
+    }
+    if (region) {
+      matches = matches.filter(function (r) { return r.region === region; });
+    }
+    if (state) {
+      matches = matches.filter(function (r) { return stateOf(r.location) === state; });
+    }
+    if (dateFrom != null || dateTo != null) {
+      matches = matches.filter(function (r) {
+        var t = parseDateFiled(r.dateFiled);
+        if (t === -Infinity) return false;
+        if (dateFrom != null && t < dateFrom) return false;
+        if (dateTo != null && t > dateTo) return false;
+        return true;
+      });
     }
     if (query) {
       matches = matches.filter(function (r) {
@@ -67,24 +135,30 @@
       });
     }
 
-    var isFiltering = Boolean(query || typeFilter);
-    var limit = isFiltering ? MAX_RESULTS : DEFAULT_SHOWN;
-    var shown = matches.slice(0, limit);
+    matches = matches.slice().sort(function (a, b) {
+      var diff = sortValue(a, sortKey) - sortValue(b, sortKey);
+      return sortDir === 'desc' ? -diff : diff;
+    });
 
-    if (!isFiltering) {
-      resultsSummary.textContent = 'Showing the ' + shown.length + ' most recently filed cases of ' +
-        allRecords.length.toLocaleString() + ' tracked.';
-    } else if (matches.length > shown.length) {
-      resultsSummary.textContent = 'Showing ' + shown.length + ' of ' + matches.length.toLocaleString() +
-        ' matches — refine your search to narrow further.';
-    } else {
-      resultsSummary.textContent = matches.length.toLocaleString() + ' match' + (matches.length === 1 ? '' : 'es') + '.';
-    }
+    currentMatches = matches;
+    var pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+    if (currentPage > pageCount) currentPage = pageCount;
+    var start = (currentPage - 1) * PAGE_SIZE;
+    var shown = matches.slice(start, start + PAGE_SIZE);
+
+    var isFiltering = Boolean(query || typeFilter || region || state || dateFrom != null || dateTo != null);
+    resultsSummary.textContent = matches.length.toLocaleString() + ' match' + (matches.length === 1 ? '' : 'es') +
+      (isFiltering ? '' : ' of ' + allRecords.length.toLocaleString() + ' tracked') + '.';
+    pageIndicator.textContent = 'Page ' + currentPage + ' of ' + pageCount;
+    prevPageBtn.disabled = currentPage <= 1;
+    nextPageBtn.disabled = currentPage >= pageCount;
+    exportCsvBtn.disabled = matches.length === 0;
 
     copyBtn.style.display = query ? 'inline-block' : 'none';
+    updateSortArrows();
 
     if (shown.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-muted">No matches.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-muted">No matches.</td></tr>';
       return;
     }
 
@@ -98,8 +172,33 @@
         '<td>' + escapeHtml(r.status) + '</td>' +
         '<td>' + escapeHtml(r.location) + '</td>' +
         '<td>' + escapeHtml(r.region) + '</td>' +
+        '<td>' + escapeHtml(formatEastern(r.archivedAt, { month: '2-digit', day: '2-digit', year: 'numeric' })) + '</td>' +
         '</tr>';
     }).join('');
+  }
+
+  function csvField(value) {
+    var s = String(value == null ? '' : value);
+    if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function exportCsv() {
+    var header = ['Case Name', 'Case Number', 'Date Filed', 'Case Type', 'Status When Captured', 'Location', 'Region', 'Date Picked Up', 'URL'];
+    var rows = currentMatches.map(function (r) {
+      return [r.caseName, r.caseNumber, r.dateFiled, r.caseType, r.status, r.location, r.region, r.archivedAt, r.url]
+        .map(csvField).join(',');
+    });
+    var csv = header.map(csvField).join(',') + '\n' + rows.join('\n') + '\n';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'nlrb-filings-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   // Short, pluralization-safe phrasing for the digest summary (the fuller
@@ -128,8 +227,8 @@
         return escapeHtml(text);
       });
 
-    var html = '<strong>This week (' + escapeHtml(start) + '\u2013' + escapeHtml(end) + '):</strong> ' +
-      total.toLocaleString() + ' new filing' + (total === 1 ? '' : 's');
+    var html = '<strong>' + escapeHtml(start) + '\u2013' + escapeHtml(end) + ':</strong> ' +
+      total.toLocaleString() + ' filing' + (total === 1 ? '' : 's') + ' picked up';
     html += breakdown.length ? ' — ' + breakdown.join(', ') + '.' : '.';
 
     digestText.innerHTML = html;
@@ -137,12 +236,43 @@
 
   var debounceTimer;
   function scheduleRender() {
+    currentPage = 1;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(render, 120);
   }
+  function resetAndRender() {
+    currentPage = 1;
+    render();
+  }
 
   searchInput.addEventListener('input', scheduleRender);
-  caseTypeFilter.addEventListener('change', render);
+  [caseTypeFilter, dateFromFilter, dateToFilter, regionFilter, stateFilter].forEach(function (el) {
+    el.addEventListener('change', resetAndRender);
+  });
+
+  sortableHeaders.forEach(function (th) {
+    th.addEventListener('click', function () {
+      var key = th.getAttribute('data-sort-key');
+      if (sortKey === key) {
+        sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        sortKey = key;
+        sortDir = 'desc';
+      }
+      currentPage = 1;
+      render();
+    });
+  });
+
+  prevPageBtn.addEventListener('click', function () {
+    if (currentPage > 1) { currentPage -= 1; render(); }
+  });
+  nextPageBtn.addEventListener('click', function () {
+    currentPage += 1;
+    render();
+  });
+
+  exportCsvBtn.addEventListener('click', exportCsv);
 
   copyBtn.addEventListener('click', function () {
     var text = searchInput.value.trim();
@@ -163,7 +293,7 @@
     })
     .then(renderDigest)
     .catch(function (err) {
-      digestText.textContent = 'This week\u2019s digest is temporarily unavailable.';
+      digestText.textContent = 'This digest is temporarily unavailable.';
       console.error('NLRB digest fetch failed:', err);
     });
 
@@ -185,16 +315,38 @@
         caseTypeFilter.appendChild(opt);
       });
 
+      var regions = Array.from(
+        new Set(allRecords.map(function (r) { return r.region; }).filter(Boolean))
+      ).sort();
+      regions.forEach(function (r) {
+        var opt = document.createElement('option');
+        opt.value = r;
+        opt.textContent = r;
+        regionFilter.appendChild(opt);
+      });
+
+      var states = Array.from(
+        new Set(allRecords.map(function (r) { return stateOf(r.location); }).filter(Boolean))
+      ).sort();
+      states.forEach(function (s) {
+        var opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        stateFilter.appendChild(opt);
+      });
+
       var earliest = data.earliestArchivedDate
         ? formatEastern(data.earliestArchivedDate + 'T12:00:00Z', { year: 'numeric', month: 'long', day: 'numeric' })
         : null;
-      var updated = formatEastern(data.generatedAt, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+      var lastCheck = formatEastern(data.lastSuccessfulCheckAt, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+      var generated = formatEastern(data.generatedAt, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
       metaText.innerHTML = 'Tracking <strong>' + (data.recordCount || 0).toLocaleString() + '</strong> filings' +
         (earliest
           ? ' since <strong>' + escapeHtml(earliest) + '</strong>. Earlier cases aren\u2019t in this collection — use the NLRB case search link below for older or additional coverage.'
           : '.') +
-        (updated ? ' Last updated ' + escapeHtml(updated) + '.' : '');
+        (lastCheck ? ' Last successful NLRB check: ' + escapeHtml(lastCheck) + '.' : '') +
+        (generated ? ' This data file was generated ' + escapeHtml(generated) + '.' : '');
 
       render();
     })
