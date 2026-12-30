@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FCC Filings - Chomp Chomp</title>
+    <meta name="description" content="Recent FCC Enforcement Bureau filings from the Electronic Comment Filing System (ECFS), tracked automatically and searchable.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/tools/css/tools-recipes-style.css">
+    <style>
+      .editions-logo-link { display: inline-flex; }
+      .editions-icon { height: 36px; width: auto; display: block; }
+      .editions-icon.banner-dark { display: none; }
+      @media (prefers-color-scheme: dark) {
+        .editions-icon.banner-light { display: none; }
+        .editions-icon.banner-dark { display: block; }
+      }
+      .filings-page { max-width: 1140px; margin: 0 auto; }
+      .filings-layout { display: flex; align-items: flex-start; gap: var(--spacing-xl); }
+      .filings-main { flex: 1; min-width: 0; }
+      .filings-sidebar { width: 300px; flex-shrink: 0; position: sticky; top: var(--spacing-lg); }
+      @media (max-width: 900px) {
+        .filings-layout { flex-direction: column; }
+        .filings-sidebar { width: 100%; position: static; order: -1; }
+      }
+      .filings-table-wrap { overflow: auto; max-height: 65vh; border: 1px solid var(--color-border); border-radius: 8px; }
+      table.filings-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+      table.filings-table th,
+      table.filings-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+      table.filings-table td:first-child,
+      table.filings-table th:first-child { white-space: normal; min-width: 220px; }
+      table.filings-table thead th { position: sticky; top: 0; background: var(--color-bg); color: var(--color-text-muted); font-weight: 500; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.03em; z-index: 1; }
+      table.filings-table tbody tr:hover { background-color: var(--color-sidebar-bg); }
+      .filings-controls-row { display: flex; gap: var(--spacing-md); flex-wrap: wrap; margin-bottom: var(--spacing-md); }
+      .filings-controls-row .control-group { flex: 1; min-width: 160px; }
+      .back-link-row { margin-bottom: var(--spacing-lg); }
+      .digest-box h3 { margin-bottom: var(--spacing-sm); font-size: 1.1em; }
+      .digest-box p { margin: 0; }
+      th.sortable { cursor: pointer; user-select: none; }
+      th.sortable:hover { color: var(--color-text); }
+      th.sortable .sort-arrow { display: inline-block; width: 1em; opacity: 0.5; }
+      th.col-status { white-space: normal; min-width: 110px; }
+      .results-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); }
+      .pagination-row { display: flex; align-items: center; justify-content: center; gap: var(--spacing-md); margin-top: var(--spacing-md); }
+      .pagination-row button:disabled { opacity: 0.4; cursor: default; }
+    </style>
+</head>
+<body class="">
+    <header class="site-header">
+        <nav class="site-nav" style="justify-content: flex-end;">
+            <div class="header-right">
+                <a href="https://chom.ps/editions" class="editions-logo-link">
+                    <img src="https://ik.imagekit.io/chompchomp/editions-icon-light.PNG" alt="Chomp Chomp Editions" class="editions-icon banner-light">
+                    <img src="https://ik.imagekit.io/chompchomp/editions-icon-dark.png" alt="Chomp Chomp Editions" class="editions-icon banner-dark">
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="page-container">
+        <div class="filings-page">
+            <div class="tool-header">
+                <h1 class="tool-title">FCC Filings</h1>
+                <p class="tool-subtitle">Enforcement Bureau filings from the FCC's Electronic Comment Filing System (ECFS) &mdash; adjudicatory matters between parties, not just rulemaking comments &mdash; tracked automatically.</p>
+            </div>
+
+            <div class="filings-layout">
+                <div class="filings-main">
+                    <p class="back-link-row">
+                        <a class="btn btn-outline" href="https://www.fcc.gov/ecfs/search/search-filings" target="_blank" rel="noopener">&larr; View live on FCC ECFS</a>
+                    </p>
+
+                    <div class="info-box">
+                        <p id="metaText">Loading filings data&hellip;</p>
+                    </div>
+
+                    <div class="tool-controls">
+                        <div class="filings-controls-row">
+                            <div class="control-group">
+                                <label class="control-label" for="searchInput">Search by case name, filing number, or filer</label>
+                                <input type="text" id="searchInput" class="control-input" placeholder="e.g. Acme Corp, 26110087038&hellip;" autocomplete="off">
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label" for="caseTypeFilter">Filing type</label>
+                                <select id="caseTypeFilter" class="control-input">
+                                    <option value="">All types</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="filings-controls-row">
+                            <div class="control-group">
+                                <label class="control-label" for="dateFromFilter">Filed from</label>
+                                <input type="date" id="dateFromFilter" class="control-input">
+                            </div>
+                            <div class="control-group">
+                                <label class="control-label" for="dateToFilter">Filed to</label>
+                                <input type="date" id="dateToFilter" class="control-input">
+                            </div>
+                        </div>
+                        <div class="control-group" style="margin-bottom: 0;">
+                            <p class="text-muted" style="margin: 0; font-size: 0.9em;">
+                                Not finding an older or unlisted filing?
+                                <a href="https://www.fcc.gov/ecfs/search/search-filings" target="_blank" rel="noopener">Search FCC's full ECFS database &rarr;</a>
+                                <button type="button" id="copySearchBtn" class="result-copy-btn" style="display:none;">Copy search term</button>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="tool-results">
+                        <div class="results-toolbar">
+                            <p id="resultsSummary" class="text-muted" style="margin: 0;"></p>
+                            <button type="button" id="exportCsvBtn" class="btn btn-outline">Export CSV &darr;</button>
+                        </div>
+                        <div class="filings-table-wrap">
+                            <table class="filings-table" id="filingsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Case Name</th>
+                                        <th>Filing #</th>
+                                        <th class="sortable" data-sort-key="dateFiled">Date Filed <span class="sort-arrow"></span></th>
+                                        <th>Type</th>
+                                        <th class="col-status">Status when captured</th>
+                                        <th>Filer</th>
+                                        <th>Bureau</th>
+                                        <th class="sortable" data-sort-key="archivedAt">Date Picked Up <span class="sort-arrow"></span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="filingsTbody"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination-row">
+                            <button type="button" id="prevPageBtn" class="btn btn-outline">&larr; Prev</button>
+                            <span id="pageIndicator" class="text-muted"></span>
+                            <button type="button" id="nextPageBtn" class="btn btn-outline">Next &rarr;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="filings-sidebar">
+                    <div class="info-box digest-box" id="digestBox">
+                        <h3>Picked up in the last 7 days</h3>
+                        <p id="digestText">Loading&hellip;</p>
+                    </div>
+
+                    <div class="info-box" style="margin-top: var(--spacing-md);">
+                        <h3 style="margin-bottom: var(--spacing-sm); font-size: 1.1em;">About this feed</h3>
+                        <p style="margin: 0; font-size: 0.9em; color: var(--color-text-muted);">
+                            Scoped to Enforcement Bureau matters &mdash; the adjudicatory/enforcement side of ECFS, not general rulemaking comments. Checked every 4 hours.
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-links">
+                <a href="mailto:hey@chompchomp.cc">hey@chompchomp.cc</a>
+                <a href="https://www.chomp.ltd">chomp chomp: cookies, etc.</a>
+                <a href="https://chompchomp.cc">chomp chomp: recipes &amp; rituals</a>
+            </div>
+            <p style="margin-top: 15px;">© 2026 Chomp Chomp</p>
+        </div>
+    </footer>
+
+    <script src="/filings/fcc/script.js"></script>
+</body></html>
