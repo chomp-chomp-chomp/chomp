@@ -5,6 +5,7 @@
     { "label": "Reading List", "url": "/reading-list.html",   "type": "link" },
     { "label": "Playlists",    "url": "/playlists.html",      "type": "link" },
     { "label": "NLRB Filings", "url": "/filings/nlrb/",       "type": "link" },
+    { "label": "FCC Filings",  "url": "/filings/fcc/",        "type": "link" },
     { "label": "About",        "url": "/about.html",          "type": "link" },
     { "label": ".ps",          "url": "https://ps.chom.ps",   "type": "link" },
     { "label": "Store",        "url": "/store.html",          "type": "link" },
